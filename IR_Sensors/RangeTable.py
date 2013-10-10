@@ -1,7 +1,7 @@
 '''
 Created on Sep 16, 2013
 
-@author: sloev
+@author: sloev, ivo
 '''
 
 import cPickle as pickle
