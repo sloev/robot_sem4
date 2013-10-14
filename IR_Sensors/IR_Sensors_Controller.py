@@ -74,28 +74,36 @@ class IR_Sensors_Controller():
         byte1 = MSBs
         byte2  = 0x0F | LSBs << 4
         self.bus.write_i2c_block_data(self.slaveAddress, chosenRegister,[byte1, byte2])
+        
     
         '''Read input from IR sensor'''
     def readSensorBlock(self, channel, register):
         chosenRegister = register | channel << 4
         sensorInput=self.bus.read_i2c_block_data(self.slaveAddress,chosenRegister, 2)
         return sensorInput
+    
         
     def getDistanceRaw(self,sensorRead):
         le=len(sensorRead)
-        print le
+
         if(le>1):
             tmp=(sensorRead[0] & 0b00001111) <<8 | sensorRead[1]<<0
             return int(tmp)
         return -1
+    
         
         '''
         takes sensorRead as param and returns the distance in cm float
         '''
-    def getDistanceCm(self,rawDistance):
+    def getDistance(self,rawDistance):
         if (rawDistance>0):
-            return self.rangeTable.lookupCm(rawDistance)
+            return self.rangeTable.lookUpDistance(rawDistance)
         return -1
+    
+    
+    def getDistances(self, distances):
+        return self.rangeTable.LookUpDistances(distances)
+    
     
         '''takes sensorRead as param and returns the alerts from a conversion'''
     def getAlerts(self,sensorRead):
@@ -105,6 +113,8 @@ class IR_Sensors_Controller():
             return alert
         return -1
     
+    
+    '''Read average measurement from a single sensor'''
     def getAverage(self,channel,amount):
         average=0
         for i in range(0,amount):
@@ -114,20 +124,34 @@ class IR_Sensors_Controller():
             time.sleep(0.10)
         return int(average/amount)
     
-    def multiChannelRead(self):
-        response = self.readSensorBlock(0x07, 0x00)
-        print response
-        
+    
+    '''Read input from CH1, CH2, CH3
+       Returns a list with sensor distances'''
+    def multiChannelRead(self, amount):
+            CH1 = CH2 = CH3 = 0
+            for i in range(0,amount):
+                CH1 += self.getDistanceRaw(self.readSensorBlock(0x08, ConversionResultReg))
+                CH2 += self.getDistanceRaw(self.readSensorBlock(0x09, ConversionResultReg))
+                CH3 += self.getDistanceRaw(self.readSensorBlock(0x0A, ConversionResultReg))
+                
+                rawDistances = [(CH1/amount), CH2/amount, (CH3/amount)]
+                distances = self.getDistances(rawDistances)
+                
+            print distances
+            
+            
+              
     
 def main():
     IR_sensor = IR_Sensors_Controller(0x20)
+    IR_sensor.setConfigurationRegister(0x00,0x3F)
+    IR_sensor.multiChannelRead(5)
 
 
     while(1):
-        tmp=IR_sensor.getAverage(Vin1, 10)
-        cm=IR_sensor.getDistanceCm(tmp)
-        print("average="+str(tmp)+"\tcm="+str(cm))
+        IR_sensor.multiChannelRead(5)
         time.sleep(0.2)
+        
             
 if __name__== '__main__':
     main() 
