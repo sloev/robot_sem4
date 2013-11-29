@@ -1,7 +1,7 @@
 '''
 Created on Nov 13, 2013
 
-@author: sloev
+@author: joannes
 '''
 from PyQt4 import QtGui,QtCore
 
